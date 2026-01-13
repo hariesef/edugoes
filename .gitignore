@@ -5,3 +5,10 @@ be/validation.db-wal
 be/scores.db
 be/roster.db
 ltijs/.env
+
+# Docker
+.env
+
+# Generated keys
+*.pem
+*.pem.b64

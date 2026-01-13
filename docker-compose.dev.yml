@@ -1,0 +1,87 @@
+version: '3.8'
+
+services:
+  # Go Backend (LTI Platform) - Development with hot reload
+  backend:
+    build:
+      context: ./be
+      dockerfile: Dockerfile
+    container_name: edugoes-backend-dev
+    restart: unless-stopped
+    environment:
+      - PORT=8080
+      - SQLITE_PATH=/app/data/lti.db
+      - VALIDATION_SQLITE_PATH=/app/data/validation.db
+      - SCORES_SQLITE_PATH=/app/data/scores.db
+      - ROSTER_SQLITE_PATH=/app/data/roster.db
+      - LOG_LEVEL=debug
+      - PLATFORM_PRIVATE_KEY_B64=${PLATFORM_PRIVATE_KEY_B64}
+      - PLATFORM_KID=${PLATFORM_KID}
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-http://localhost}
+    volumes:
+      - backend-data:/app/data
+    ports:
+      - "8080:8080"
+    networks:
+      - edugoes-network
+
+  # Vite React Frontend - Development with HMR
+  frontend:
+    image: node:20-alpine
+    container_name: edugoes-frontend-dev
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    volumes:
+      - ./fe:/app
+      - fe-node-modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    networks:
+      - edugoes-network
+
+  # MongoDB for ltijs
+  mongodb:
+    image: mongo:6
+    container_name: edugoes-mongodb-dev
+    restart: unless-stopped
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=ltijs
+      - MONGO_INITDB_ROOT_PASSWORD=ltijsPass
+    volumes:
+      - mongodb-data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - edugoes-network
+
+  # ltijs LTI Tool - Development
+  ltijs:
+    image: node:20-alpine
+    container_name: edugoes-ltijs-dev
+    working_dir: /app
+    command: sh -c "npm install && npm start"
+    environment:
+      - PORT=4000
+      - TOOL_URL=${TOOL_URL:-http://localhost:4000}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-replace-with-long-random-key-here}
+      - LTI_KEY=${LTI_KEY:-replace-with-long-random-lti-key}
+      - MONGO_URL=mongodb://ltijs:ltijsPass@mongodb:27017/ltijs?authSource=admin
+    volumes:
+      - ./ltijs:/app
+      - ltijs-node-modules:/app/node_modules
+    ports:
+      - "4000:4000"
+    networks:
+      - edugoes-network
+    depends_on:
+      - mongodb
+
+volumes:
+  backend-data:
+  mongodb-data:
+  fe-node-modules:
+  ltijs-node-modules:
+
+networks:
+  edugoes-network:
+    driver: bridge
