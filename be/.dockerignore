@@ -1,0 +1,24 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
+
+# Build artifacts
+server
+
+# Documentation
+*.md
+docs/
+
+# Test files
+*_test.go
