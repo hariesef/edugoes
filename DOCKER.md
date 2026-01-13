@@ -93,13 +93,65 @@ docker compose logs -f backend
 docker compose exec backend sh
 ```
 
+## Ngrok Integration (External LTI Tools)
+
+To integrate with external LTI tools (H5P, Moodle, etc.), you need a public URL. Ngrok is included as an optional Docker service.
+
+### 1. Get Ngrok Credentials
+
+1. Sign up at [ngrok.com](https://dashboard.ngrok.com/signup)
+2. Get your auth token from [dashboard](https://dashboard.ngrok.com/get-started/your-authtoken)
+3. Get your free static domain from [domains](https://dashboard.ngrok.com/cloud-edge/domains)
+
+### 2. Configure `.env`
+
+```bash
+# Add your ngrok credentials
+NGROK_AUTHTOKEN=your-ngrok-auth-token
+NGROK_URL=your-subdomain.ngrok-free.app
+
+# Update URLs to use ngrok domain
+PUBLIC_BASE_URL=https://your-subdomain.ngrok-free.app
+TOOL_URL=https://your-subdomain.ngrok-free.app/tool
+```
+
+### 3. Start with Ngrok
+
+```bash
+# Start all services including ngrok
+docker compose --profile ngrok up -d
+
+# View ngrok logs
+docker compose logs -f ngrok
+```
+
+### 4. Access
+
+- **Public URL**: https://your-subdomain.ngrok-free.app
+- **Ngrok Dashboard**: http://localhost:4040 (inspect traffic)
+
+### Traffic Flow
+
+```
+External LTI Tool
+       ↓
+https://your-subdomain.ngrok-free.app (ngrok)
+       ↓
+nginx:80 (Docker internal)
+       ↓
+  ┌────┴────┬─────────┐
+  ↓         ↓         ↓
+frontend  backend   ltijs
+```
+
 ## Production Deployment
 
-For production with HTTPS (using ngrok or similar):
+For production with a real domain (without ngrok):
 
 1. Update `PUBLIC_BASE_URL` in `.env` to your public URL
 2. Update `TOOL_URL` to `https://your-domain/tool`
-3. Configure your reverse proxy/ngrok to forward to port 80
+3. Configure your reverse proxy/load balancer to forward to port 80
+4. Add SSL termination at your reverse proxy
 
 ## Troubleshooting
 

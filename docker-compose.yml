@@ -93,6 +93,23 @@ services:
       - frontend
       - ltijs
 
+  # Ngrok Tunnel (for external LTI tool integration)
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: edugoes-ngrok
+    restart: unless-stopped
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    command: http nginx:80 --url=${NGROK_URL}
+    networks:
+      - edugoes-network
+    ports:
+      - "4040:4040"
+    depends_on:
+      - nginx
+    profiles:
+      - ngrok
+
 volumes:
   backend-data:
   mongodb-data:
